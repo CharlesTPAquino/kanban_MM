@@ -1,51 +1,44 @@
-# Astro Starter Kit: Minimal
+# Kanban Insumos - Controle de Produtos e Controle Hora a Hora
 
-```sh
-npm create astro@latest -- --template minimal
+Projeto Web App para controle de insumos no setor de Mistura e Manipulação da Bluwe Cosméticos.
+
+## 🚀 Funcionalidades
+
+- **Controle de Produtos**: Adicione, liste e gerencie produtos com métricas de vencimento
+- **Controle Hora a Hora**: Acompanhe metas e produtividade diárias
+- **Métricas**: Taxa de Rejeição e Produtividade calculadas automaticamente
+- **Banco SQLite**: Persistente para dados locais
+- **Responsivo**: Funciona em notebook, tablet e celular
+- **Idioma pt-BR**: Interface em português brasileiro
+
+## 🛠️ Tecnologias
+
+- **Framework**: Astro
+- **Banco**: SQLite com Drizzle ORM
+- **Estilos**: CSS moderno com variáveis
+- **Deploy**: Netlify com funções serverless
+
+## 📦 Instalação
+
+```bash
+npm install
+npm run dev  # Desenvolvimento local
+npm run build  # Build para produção
 ```
 
-<!-- ASTRO:REMOVE:START -->
+## 📋 Recursos
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
+- Setor: Mistura e Manipulação
+- Métricas: Taxa de Rejeição = (Rejeição/Realizado)*100, Produtividade = Realizado/Qtde MOD
+- Totalizadores diários via soma
+- Sem autenticação inicialmente
+- Uso em dispositivos móveis
 
-<!-- ASTRO:REMOVE:END -->
+## 🌐 Deploy
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+- **GitHub**: https://github.com/CharlesTPAquino/kanban_MM
+- **Netlify**: Deploy automático via GitHub
 
-## 🚀 Project Structure
+## 👥 Autor
 
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
-
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Charles Aquino - Bluwe Cosméticos
