@@ -1,0 +1,28 @@
+# Configuração de encoding para Git
+* text=auto eol=lf
+*.astro text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.jsx text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+
+# Arquivos binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+
+# Arquivos de banco de dados
+*.db binary
+*.sqlite binary
+*.sqlite3 binary

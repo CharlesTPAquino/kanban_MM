@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Configuração para UTF-8
+# Charset: UTF-8

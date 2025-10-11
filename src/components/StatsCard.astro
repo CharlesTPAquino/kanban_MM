@@ -1,0 +1,181 @@
+---
+interface Props {
+  id: string;
+  value: string | number;
+  label: string;
+  type?: 'default' | 'success' | 'warning' | 'danger';
+  onClick?: string;
+}
+
+const { id, value, label, type = 'default', onClick } = Astro.props;
+
+const getIcon = (type: string, id: string) => {
+  if (id === 'totalProducts') return '📦';
+  if (id === 'activeProducts') return '✅';
+  if (id === 'expiringProducts') return '⏰';
+  if (id === 'expiredProducts') return '⚠️';
+  return '📊';
+};
+
+const icon = getIcon(type, id);
+---
+
+<div 
+  class={`stat-card ${type}`} 
+  id={id}
+  onclick={onClick}
+  style={onClick ? 'cursor: pointer;' : ''}
+>
+  <div class="stat-icon">{icon}</div>
+  <div class="stat-content">
+    <span class="stat-number" id={`${id}Value`}>{value}</span>
+    <div class="stat-label">{label}</div>
+  </div>
+  <div class="stat-decoration"></div>
+</div>
+
+<style>
+  .stat-card {
+    background: var(--gradient-card);
+    padding: 2rem;
+    border-radius: var(--border-radius-xl);
+    box-shadow: var(--shadow-lg);
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 120px;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--primary-color);
+  }
+
+  .stat-card.danger::before {
+    background: var(--gradient-danger);
+  }
+
+  .stat-card.warning::before {
+    background: var(--gradient-warning);
+  }
+
+  .stat-card.success::before {
+    background: var(--gradient-success);
+  }
+
+  .stat-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-2xl);
+  }
+
+  .stat-icon {
+    font-size: 2.5rem;
+    opacity: 0.8;
+    transition: var(--transition);
+  }
+
+  .stat-card:hover .stat-icon {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+
+  .stat-content {
+    flex: 1;
+    text-align: left;
+  }
+
+  .stat-number {
+    font-size: var(--font-size-3xl);
+    font-weight: var(--font-weight-extrabold);
+    color: var(--text-primary);
+    display: block;
+    margin-bottom: 0.25rem;
+    transition: var(--transition);
+    line-height: 1;
+  }
+
+  .stat-label {
+    color: var(--text-secondary);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+  }
+
+  .stat-decoration {
+    position: absolute;
+    top: -20px;
+    right: -20px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%);
+    opacity: 0;
+    transition: var(--transition);
+  }
+
+  .stat-card:hover .stat-decoration {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+
+  .stat-card.danger .stat-decoration {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%);
+  }
+
+  .stat-card.warning .stat-decoration {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.05) 100%);
+  }
+
+  .stat-card.success .stat-decoration {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(16, 185, 129, 0.05) 100%);
+  }
+
+  /* Responsividade */
+  @media (max-width: 768px) {
+    .stat-card {
+      padding: 1.5rem;
+      min-height: 100px;
+    }
+    
+    .stat-icon {
+      font-size: 2rem;
+    }
+    
+    .stat-number {
+      font-size: var(--font-size-2xl);
+    }
+    
+    .stat-label {
+      font-size: var(--font-size-xs);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .stat-card {
+      flex-direction: column;
+      text-align: center;
+      padding: 1rem;
+      min-height: 80px;
+    }
+    
+    .stat-content {
+      text-align: center;
+    }
+    
+    .stat-icon {
+      font-size: 1.5rem;
+    }
+    
+    .stat-number {
+      font-size: var(--font-size-xl);
+    }
+  }
+</style>

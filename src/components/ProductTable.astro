@@ -1,0 +1,428 @@
+---
+---
+
+<div class="table-section">
+  <div class="toolbar">
+    <div class="search-group">
+      <label for="searchInput">🔍 Buscar</label>
+      <input type="text" class="form-control" id="searchInput" placeholder="Buscar por produto, OP, lote ou observações...">
+    </div>
+
+    <div class="filter-group">
+      <button class="btn btn-primary" id="filterAll" onclick="filterByStatus('all')">
+        📋 Todos
+      </button>
+      <button class="btn btn-secondary" id="filterExpired" onclick="filterByStatus('expired')">
+        ⚠️ Vencidos
+      </button>
+      <button class="btn btn-secondary" id="filterExpiring" onclick="filterByStatus('expiring_soon')">
+        ⏰ Vencendo
+      </button>
+    </div>
+
+    <div class="action-group">
+      <button class="btn btn-info" onclick="exportData()">
+        📊 Exportar CSV
+      </button>
+      <button class="btn btn-warning" onclick="importData()">
+        📥 Importar CSV
+      </button>
+      <button class="btn btn-danger" onclick="clearAllData()">
+        🗑️ Limpar Tudo
+      </button>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table class="products-table">
+      <thead>
+        <tr>
+          <th onclick="sortTable('produto')" class="sortable">Produto</th>
+          <th onclick="sortTable('op')" class="sortable">OP</th>
+          <th onclick="sortTable('lote')" class="sortable">Lote</th>
+          <th onclick="sortTable('quantidade')" class="sortable">QNTD (kg)</th>
+          <th onclick="sortTable('fabricacao')" class="sortable">Fabricação</th>
+          <th onclick="sortTable('validade')" class="sortable">Validade</th>
+          <th>Informação</th>
+          <th>Observações</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="productsTableBody">
+        <!-- Conteúdo será preenchido pelo JavaScript -->
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <button class="btn btn-secondary" id="prevBtn" onclick="changePage(-1)" disabled>
+      ← Anterior
+    </button>
+    <span class="page-info" id="pageInfo">Página 1 de 1 (0 produtos)</span>
+    <button class="btn btn-secondary" id="nextBtn" onclick="changePage(1)" disabled>
+      Próxima →
+    </button>
+  </div>
+</div>
+
+<input type="file" id="csvFileInput" accept=".csv" style="display: none;">
+
+<style>
+  .table-section {
+    padding: 0 2rem 2rem;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: end;
+    margin-bottom: 1rem;
+  }
+
+  .search-group {
+    flex: 1;
+    min-width: 250px;
+  }
+
+  .search-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #374151;
+    font-size: 0.9rem;
+  }
+
+  .filter-group,
+  .action-group {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .form-control {
+    padding: 0.8rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.2s ease;
+    background: white;
+    color: #374151;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .form-control::placeholder {
+    color: #9ca3af;
+  }
+
+  .btn {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  .btn-primary {
+    background: #3b82f6;
+    color: white;
+    border: 2px solid #3b82f6;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #2563eb;
+    border-color: #2563eb;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  }
+
+  .btn-secondary {
+    background: #6b7280;
+    color: white;
+    border: 2px solid #6b7280;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: #4b5563;
+    border-color: #4b5563;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(107, 114, 128, 0.3);
+  }
+
+  .btn-info {
+    background: #06b6d4;
+    color: white;
+    border: 2px solid #06b6d4;
+  }
+
+  .btn-info:hover:not(:disabled) {
+    background: #0891b2;
+    border-color: #0891b2;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+  }
+
+  .btn-warning {
+    background: #f59e0b;
+    color: white;
+    border: 2px solid #f59e0b;
+  }
+
+  .btn-warning:hover:not(:disabled) {
+    background: #d97706;
+    border-color: #d97706;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+  }
+
+  .btn-danger {
+    background: #ef4444;
+    color: white;
+    border: 2px solid #ef4444;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: #dc2626;
+    border-color: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  }
+
+  .table-container {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e5e7eb;
+    max-height: 70vh;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .products-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .products-table th {
+    background: #f9fafb;
+    color: #374151;
+    padding: 1rem 0.8rem;
+    text-align: center;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    font-size: 0.875rem;
+    border-bottom: 2px solid #e5e7eb;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .products-table th:hover {
+    background: #f3f4f6;
+  }
+
+  .products-table th.sortable::after {
+    content: ' ↕';
+    opacity: 0.5;
+    font-size: 0.8rem;
+  }
+
+  .products-table th.sort-asc::after {
+    content: ' ↑';
+    opacity: 1;
+  }
+
+  .products-table th.sort-desc::after {
+    content: ' ↓';
+    opacity: 1;
+  }
+
+  .products-table td {
+    padding: 1rem 0.8rem;
+    text-align: center;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 0.875rem;
+    transition: all 0.2s ease;
+    color: #374151;
+  }
+
+  .products-table tbody tr {
+    transition: all 0.2s ease;
+  }
+
+  .products-table tbody tr:hover {
+    background: #f9fafb;
+    transform: scale(1.005);
+  }
+
+  .products-table tbody tr:nth-child(even) {
+    background: #fafbfc;
+  }
+
+  .products-table tbody tr:nth-child(even):hover {
+    background: #f8fafc;
+  }
+
+  /* Status badges mais limpos */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid;
+  }
+
+  .status-badge.active {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #bbf7d0;
+  }
+
+  .status-badge.expiring_soon {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fde68a;
+  }
+
+  .status-badge.expired {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fecaca;
+  }
+
+  /* Ícones de ação mais limpos */
+  .action-buttons {
+    display: flex;
+    gap: 0.25rem;
+    justify-content: center;
+  }
+
+  .action-btn {
+    padding: 0.5rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    width: 32px;
+    height: 32px;
+  }
+
+  .action-btn:hover {
+    transform: scale(1.1);
+  }
+
+  .action-btn.edit {
+    color: #6b7280;
+    background: #f3f4f6;
+  }
+
+  .action-btn.edit:hover {
+    color: #3b82f6;
+    background: #eff6ff;
+  }
+
+  .action-btn.delete {
+    color: #6b7280;
+    background: #f3f4f6;
+  }
+
+  .action-btn.delete:hover {
+    color: #ef4444;
+    background: #fef2f2;
+  }
+
+  .action-btn.view {
+    color: #6b7280;
+    background: #f3f4f6;
+  }
+
+  .action-btn.view:hover {
+    color: #06b6d4;
+    background: #ecfeff;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #9ca3af;
+  }
+
+  .empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .page-info {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin: 0 1rem;
+  }
+
+  @media (max-width: 768px) {
+    .table-section {
+      padding: 0 1rem 1rem;
+    }
+
+    .toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .search-group {
+      min-width: auto;
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    .products-table {
+      min-width: 700px;
+    }
+
+    .products-table th,
+    .products-table td {
+      padding: 0.6rem 0.4rem;
+      font-size: 0.8rem;
+    }
+  }
+</style>

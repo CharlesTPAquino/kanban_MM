@@ -1,0 +1,251 @@
+---
+---
+
+<div class="form-section card">
+  <div class="form-header">
+    <h2 class="section-title">
+      <span class="title-icon">➕</span>
+      Adicionar Produto
+    </h2>
+    <p class="section-subtitle">Preencha os dados do novo produto para o sistema Kanban</p>
+  </div>
+
+  <div class="add-form">
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">
+          <span class="label-icon">📦</span>
+          Produto *
+        </label>
+        <input type="text" class="form-control" id="produto" placeholder="Nome do produto" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <span class="label-icon">🔢</span>
+          OP
+        </label>
+        <input type="text" class="form-control" id="op" placeholder="Número da OP">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <span class="label-icon">🏷️</span>
+          Lote *
+        </label>
+        <input type="text" class="form-control" id="lote" placeholder="Código do lote" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <span class="label-icon">⚖️</span>
+          Quantidade (kg) *
+        </label>
+        <input type="number" class="form-control" id="quantidade" step="0.01" placeholder="0.00" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <span class="label-icon">🏭</span>
+          Data de Fabricação
+        </label>
+        <input type="date" class="form-control" id="fabricacao">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <span class="label-icon">📅</span>
+          Data de Validade *
+        </label>
+        <input type="date" class="form-control" id="validade" required>
+      </div>
+
+      <div class="form-group form-group-full">
+        <label class="form-label">
+          <span class="label-icon">ℹ️</span>
+          Status da Informação
+        </label>
+        <select class="form-control" id="informacao">
+          <option value="">Selecione o status...</option>
+          <option value="OK">✅ OK - Produto em condições</option>
+          <option value="NOK">❌ NOK - Produto com problemas</option>
+          <option value="Retirado do KB">📤 Retirado do KB</option>
+          <option value="Utilizado">✔️ Utilizado</option>
+          <option value="Retirar">🔄 Retirar</option>
+          <option value="Envase">📦 Envase</option>
+        </select>
+      </div>
+
+      <div class="form-group form-group-full">
+        <label class="form-label">
+          <span class="label-icon">📝</span>
+          Observações
+        </label>
+        <textarea class="form-control form-textarea" id="observacoes" placeholder="Observações adicionais sobre o produto..." rows="3"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-success" onclick="addProduct()">
+      <span class="btn-icon">➕</span>
+      Adicionar Produto
+    </button>
+    <button class="btn btn-secondary" onclick="clearForm()">
+      <span class="btn-icon">🗑️</span>
+      Limpar Formulário
+    </button>
+  </div>
+</div>
+
+<style>
+  .form-section {
+    padding: 0;
+    background: transparent;
+  }
+
+  .form-header {
+    padding: 2rem 2rem 1rem;
+    border-bottom: 1px solid var(--medium-gray);
+  }
+
+  .section-title {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .title-icon {
+    font-size: var(--font-size-xl);
+    opacity: 0.8;
+  }
+
+  .section-subtitle {
+    color: var(--text-secondary);
+    font-size: var(--font-size-base);
+    margin: 0;
+  }
+
+  .add-form {
+    padding: 2rem;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-group-full {
+    grid-column: 1 / -1;
+  }
+
+  .form-label {
+    font-weight: var(--font-weight-semibold);
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .label-icon {
+    font-size: var(--font-size-base);
+    opacity: 0.7;
+  }
+
+  .form-control {
+    padding: 0.875rem 1rem;
+    border: 2px solid var(--medium-gray);
+    border-radius: var(--border-radius);
+    font-size: var(--font-size-base);
+    transition: var(--transition);
+    background: var(--white);
+    color: var(--text-primary);
+    font-family: var(--font-family-sans);
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  }
+
+  .form-control.error {
+    border-color: var(--danger-color);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+  }
+
+  .form-textarea {
+    resize: vertical;
+    min-height: 100px;
+    font-family: var(--font-family-sans);
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1.5rem 2rem 2rem;
+    border-top: 1px solid var(--medium-gray);
+    background: var(--light-gray);
+  }
+
+  .btn-icon {
+    font-size: var(--font-size-base);
+  }
+
+  /* Responsividade */
+  @media (max-width: 768px) {
+    .form-header {
+      padding: 1.5rem 1rem 1rem;
+    }
+
+    .add-form {
+      padding: 1.5rem 1rem;
+    }
+
+    .form-grid {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .form-actions {
+      flex-direction: column;
+      padding: 1rem;
+    }
+
+    .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .form-header {
+      padding: 1rem;
+    }
+
+    .add-form {
+      padding: 1rem;
+    }
+
+    .form-actions {
+      padding: 1rem;
+    }
+
+    .section-title {
+      font-size: var(--font-size-xl);
+    }
+  }
+</style>

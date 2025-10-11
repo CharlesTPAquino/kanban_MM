@@ -1,0 +1,184 @@
+---
+// Recursos salvos do projeto original:
+// - Setor principal: Mistura e Manipulação
+// - Métricas: Taxa de Rejeição = (Rejeição/Realizado)*100, Produtividade = Realizado/Qtde MOD
+// - Totalizadores diários via soma
+// - Sem autenticação
+// - Idioma pt-BR
+// - Responsivo para notebook, tablet e celular
+// - Componentes: ProductForm, ProductTable, Notification
+// - Funcionalidades: Adicionar produtos, listar com filtros, estatísticas, navegação para Controle Hora a Hora
+
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import StatsCard from '../components/StatsCard.astro';
+import ProductForm from '../components/ProductForm.astro';
+import ProductTable from '../components/ProductTable.astro';
+import Notification from '../components/Notification.astro';
+import '../styles/global.css';
+
+// Metadata da página
+const pageTitle = 'Dashboard de Produtos';
+const pageDescription = 'Sistema de controle e gestão de produtos com Kanban';
+---
+
+<Layout>
+  <Header
+    title="Kanban de Insumos"
+    subtitle="Sistema Otimizado de Controle de Insumos - Bluwe Cosméticos"
+  />
+
+  <!-- Navegação -->
+  <div class="container py-6">
+    <div class="navigation-cards">
+      <div class="nav-card active">
+        <div class="nav-icon">📦</div>
+        <h3>Produtos</h3>
+        <p>Gerencie seu inventário de produtos</p>
+        <span class="current-page">Página Atual</span>
+      </div>
+      <a href="/hourly-control" class="nav-card">
+        <div class="nav-icon">⏰</div>
+        <h3>Controle Hora a Hora</h3>
+        <p>Acompanhe metas e produtividade</p>
+        <span class="nav-arrow">→</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Dashboard de Estatísticas -->
+  <div class="container py-8">
+    <div class="stats-dashboard grid grid-cols-4 gap-6">
+      <StatsCard id="totalProducts" value="0" label="Total de Produtos" />
+      <StatsCard id="activeProducts" value="0" label="Produtos Ativos" />
+      <StatsCard id="expiringProducts" value="0" label="Próximos ao Vencimento" />
+      <StatsCard id="expiredProducts" value="0" label="Produtos Vencidos" />
+    </div>
+  </div>
+
+  <!-- Formulário de Produto -->
+  <div class="container pb-8">
+    <ProductForm />
+  </div>
+
+  <!-- Tabela de Produtos -->
+  <div class="container pb-8">
+    <ProductTable />
+  </div>
+
+  <Notification />
+
+  <button class="btn-icon btn-icon-primary install-btn" id="installBtn" title="Instalar App">
+  </button><style>
+  /* Navegação */
+  .navigation-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .nav-card {
+    background: #fff;
+    border: 2px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 1.75rem;
+    text-align: center;
+    text-decoration: none;
+    color: #374151;
+    transition: all 0.3s ease;
+    position: relative;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .nav-card:hover {
+    transform: translateY(-3px);
+    border-color: #0056B8;
+    box-shadow: 0 6px 20px rgba(0, 86, 184, 0.15);
+  }
+
+  .nav-card.active {
+    border-color: #0056B8;
+    background: linear-gradient(135deg, #e0edff 0%, #f0f7ff 100%);
+  }
+
+  .nav-icon {
+    width: 2rem;
+    height: 2rem;
+    color: #0056B8;
+    margin: 0 auto 0.75rem;
+  }
+
+  .nav-card h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .nav-card p {
+    color: #6b7280;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+
+  .current-page,
+  .nav-arrow {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: #0056B8;
+    color: #fff;
+    padding: 0.4rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .nav-card:first-child .nav-arrow {
+    left: 0.75rem;
+    right: auto;
+  }
+
+  @media (max-width: 768px) {
+    .navigation-cards {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  }
+</style>
+
+<script>
+  // Script simplificado para evitar erros de carregamento
+  console.log('Página carregada com sucesso');
+
+  // Carregar produtos básicos
+  async function loadProducts() {
+    try {
+      const response = await fetch('/api/products');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.data.items) {
+          console.log('Produtos carregados:', data.data.items.length);
+          // Aqui você pode atualizar a tabela se necessário
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao carregar produtos:', error);
+    }
+  }
+
+  // Carregar ao iniciar
+  document.addEventListener('DOMContentLoaded', () => {
+    loadProducts();
+  });
+</script>
+
+
+<script>
+  // Remover barra de desenvolvimento
+  const removeDevHitbox = () => {
+    document.getElementById('dev-bar-hitbox-below')?.remove();
+  };
+  removeDevHitbox();
+  new MutationObserver(removeDevHitbox).observe(document.documentElement, { childList: true, subtree: true });
+</script>
+

@@ -1,0 +1,1724 @@
+---
+---
+
+<div class="hourly-control-container">
+  <!-- Cabeçalho com informações do dia -->
+  <div class="control-header">
+    <div class="date-info">
+      <h2 id="currentDate">Carregando data...</h2>
+      <p class="shift-info">Turno: <span id="currentShift">Matutino</span></p>
+    </div>
+    <div class="summary-cards">
+      <div class="summary-card">
+        <div class="card-icon">📦</div>
+        <div class="card-content">
+          <span class="card-value" id="totalProducts">0</span>
+          <span class="card-label">Produtos Disponíveis</span>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon">⏰</div>
+        <div class="card-content">
+          <span class="card-value" id="totalGoals">0</span>
+          <span class="card-label">Metas Inseridas</span>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon">✅</div>
+        <div class="card-content">
+          <span class="card-value" id="completedGoals">0</span>
+          <span class="card-label">Concluídas</span>
+        </div>
+      </div>
+      <div class="summary-card">
+        <div class="card-icon">⚡</div>
+        <div class="card-content">
+          <span class="card-value" id="avgProductivity">0%</span>
+          <span class="card-label">Produtividade Média</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros e controles -->
+  <div class="controls-section">
+    <div class="search-filter">
+      <div class="search-group">
+        <label for="productFilter">🔍 Filtrar por Produto:</label>
+        <select id="productFilter" class="form-control">
+          <option value="">Todos os produtos</option>
+        </select>
+      </div>
+      <div class="filter-buttons">
+        <button class="btn btn-primary" onclick="loadProducts()">
+          🔄 Atualizar Dados
+        </button>
+        <button class="btn btn-secondary" onclick="clearAllData()">
+          🗑️ Limpar Tudo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Controle Horário -->
+  <div class="hourly-list-container">
+    <div class="list-header">
+      <h3>📋 Controle de Produção por Hora</h3>
+      <div class="list-actions">
+        <button class="btn btn-success" onclick="addNewHour()">
+          ➕ Nova Hora
+        </button>
+        <button class="btn btn-info" onclick="exportHourlyData()">
+          📊 Exportar
+        </button>
+      </div>
+    </div>
+
+    <div class="hourly-list" id="hourlyList">
+      <!-- Lista será populada dinamicamente -->
+    </div>
+
+    <div class="empty-state" id="emptyState" style="display: none;">
+      <div class="empty-state-icon">⏰</div>
+      <h4>Nenhuma meta inserida ainda</h4>
+      <p>Clique em "Nova Hora" para começar a controlar a produção</p>
+    </div>
+  </div>
+
+  <!-- Estatísticas detalhadas -->
+  <div class="detailed-stats" id="detailedStats" style="display: none;">
+    <h4>📈 Resumo Detalhado</h4>
+    <div class="stats-grid" id="statsGrid">
+      <!-- Estatísticas serão inseridas aqui -->
+    </div>
+  </div>
+
+  <!-- Modal para inserir/editar dados de uma hora -->
+  <div id="hourModal" class="modal-overlay" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Controle de Produção</h3>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="hourForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="hourSelect">Hora:</label>
+              <select id="hourSelect" class="form-control" required>
+                <option value="">Selecione a hora</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="productSelect">Produto:</label>
+              <select id="productSelect" class="form-control" required>
+                <option value="">Selecione o produto</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="goalInput">Meta (OBJ):</label>
+              <input type="number" id="goalInput" class="form-control" placeholder="Quantidade objetivo" min="0" step="0.01" required>
+            </div>
+            <div class="form-group">
+              <label for="producedInput">Produzido:</label>
+              <input type="number" id="producedInput" class="form-control" placeholder="Quantidade produzida" min="0" step="0.01" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="rejectedInput">Rejeitado:</label>
+              <input type="number" id="rejectedInput" class="form-control" placeholder="Quantidade rejeitada" min="0" step="0.01" value="0">
+            </div>
+            <div class="form-group">
+              <label for="modQuantity">Qtde MOD:</label>
+              <input type="number" id="modQuantity" class="form-control" placeholder="Quantidade de MOD" min="0" step="0.01" value="1">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="notesInput">Observações:</label>
+            <textarea id="notesInput" class="form-control" placeholder="Observações da produção desta hora..." rows="3"></textarea>
+          </div>
+
+          <!-- Informações do produto selecionado -->
+          <div class="product-info" id="productInfo" style="display: none;">
+            <h5>📦 Informações do Produto:</h5>
+            <div class="product-details" id="productDetails">
+              <!-- Detalhes do produto serão inseridos aqui -->
+            </div>
+          </div>
+
+          <!-- Métricas calculadas -->
+          <div class="metrics-preview">
+            <h4>📊 Métricas Calculadas:</h4>
+            <div class="metrics-grid">
+              <div class="metric-item">
+                <span class="metric-label">Taxa de Rejeição:</span>
+                <span class="metric-value" id="rejectionRate">0%</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Produtividade:</span>
+                <span class="metric-value" id="productivity">0%</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Eficiência:</span>
+                <span class="metric-value" id="efficiency">0%</span>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveHourData()">💾 Salvar Dados</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para inserir/editar dados de uma hora -->
+<div id="hourModal" class="modal-overlay" style="display: none;">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="modalTitle">Inserir Dados da Hora</h3>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="hourForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="hourSelect">Hora:</label>
+            <select id="hourSelect" class="form-control" required>
+              <option value="">Selecione a hora</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="goalInput">Meta (OBJ):</label>
+            <input type="number" id="goalInput" class="form-control" placeholder="Quantidade objetivo" min="0" step="0.01" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="producedInput">Produzido:</label>
+            <input type="number" id="producedInput" class="form-control" placeholder="Quantidade produzida" min="0" step="0.01" required>
+          </div>
+          <div class="form-group">
+            <label for="rejectedInput">Rejeitado:</label>
+            <input type="number" id="rejectedInput" class="form-control" placeholder="Quantidade rejeitada" min="0" step="0.01" value="0">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="modQuantity">Qtde MOD:</label>
+            <input type="number" id="modQuantity" class="form-control" placeholder="Quantidade de MOD" min="0" step="0.01" value="1">
+          </div>
+          <div class="form-group">
+            <label for="notesInput">Observações:</label>
+            <textarea id="notesInput" class="form-control" placeholder="Observações da hora..." rows="3"></textarea>
+          </div>
+        </div>
+
+        <!-- Métricas calculadas -->
+        <div class="metrics-preview">
+          <h4>📊 Métricas Calculadas:</h4>
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <span class="metric-label">Taxa de Rejeição:</span>
+              <span class="metric-value" id="rejectionRate">0%</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Produtividade:</span>
+              <span class="metric-value" id="productivity">0%</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Eficiência:</span>
+              <span class="metric-value" id="efficiency">0%</span>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveHourData()">Salvar Dados</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hourly-control-container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e5e7eb;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .date-info h2 {
+    margin: 0;
+    color: #1f2937;
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  .shift-info {
+    margin: 0.5rem 0 0 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+  }
+
+  .summary-cards {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .summary-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1rem;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 150px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  }
+
+  .card-icon {
+    font-size: 1.5rem;
+  }
+
+  .card-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .card-label {
+    font-size: 0.75rem;
+    opacity: 0.9;
+    margin-top: 0.25rem;
+  }
+
+  .hours-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .hour-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .hour-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  .hour-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .hour-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .status-pending {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .status-completed {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .status-partial {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .hour-data {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .data-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .data-label {
+    font-size: 0.8rem;
+    color: #6b7280;
+    font-weight: 500;
+  }
+
+  .data-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1f2937;
+  }
+
+  .data-value.goal {
+    color: #059669;
+  }
+
+  .data-value.produced {
+    color: #2563eb;
+  }
+
+  .data-value.rejected {
+    color: #dc2626;
+  }
+
+  .metrics-summary {
+    background: #f8fafc;
+    padding: 0.75rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .metric-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.25rem;
+  }
+
+  .metric-label {
+    font-size: 0.75rem;
+    color: #6b7280;
+  }
+
+  .metric-value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1f2937;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #6b7280;
+    background: #f9fafb;
+    border-radius: 12px;
+    border: 2px dashed #d1d5db;
+  }
+
+  .empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  /* Novos estilos para layout de lista */
+  .controls-section {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  .search-filter {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .search-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 250px;
+  }
+
+  .search-group label {
+    font-weight: 500;
+    color: #374151;
+    font-size: 0.875rem;
+  }
+
+  .filter-buttons {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .hourly-list-container {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+  }
+
+  .list-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .list-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .list-actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .hourly-list {
+    max-height: 600px;
+    overflow-y: auto;
+  }
+
+  .list-item {
+    display: grid;
+    grid-template-columns: 1fr 200px 150px 150px 150px 120px 100px;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    align-items: center;
+    transition: background-color 0.2s ease;
+  }
+
+  .list-item:hover {
+    background-color: #f9fafb;
+  }
+
+  .list-item:last-child {
+    border-bottom: none;
+  }
+
+  .list-item-header {
+    font-weight: 600;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .product-name {
+    font-size: 0.9rem;
+    color: #6b7280;
+    margin-top: 0.25rem;
+  }
+
+  .hour-badge {
+    background: #3b82f6;
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .status-indicator {
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .status-pending {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .status-completed {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .status-partial {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .metric-badge {
+    text-align: center;
+    padding: 0.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+
+  .metric-good {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .metric-warning {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .metric-danger {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+
+  .list-actions-cell {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+
+  .btn-small {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 4px;
+  }
+
+  .detailed-stats {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  .detailed-stats h4 {
+    margin: 0 0 1.5rem 0;
+    color: #1f2937;
+    font-size: 1.1rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+
+  .stat-card {
+    background: #f8fafc;
+    padding: 1rem;
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 0.25rem;
+  }
+
+  .stat-label {
+    font-size: 0.875rem;
+    color: #6b7280;
+    font-weight: 500;
+  }
+
+  .product-info {
+    background: #f8fafc;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1rem;
+  }
+
+  .product-info h5 {
+    margin: 0 0 0.75rem 0;
+    color: #1f2937;
+    font-size: 1rem;
+  }
+
+  .product-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .product-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .detail-label {
+    color: #6b7280;
+    font-weight: 500;
+  }
+
+  .detail-value {
+    color: #1f2937;
+    font-weight: 600;
+  }
+
+  /* Responsividade melhorada */
+  @media (max-width: 1200px) {
+    .list-item {
+      grid-template-columns: 1fr 150px 120px 120px 120px 100px 80px;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .control-header {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .summary-cards {
+      justify-content: center;
+    }
+
+    .search-filter {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .list-header {
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .list-item {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+      padding: 1rem;
+    }
+
+    .list-item-header {
+      justify-content: space-between;
+    }
+
+    .metric-badge {
+      font-size: 0.75rem;
+      padding: 0.25rem;
+    }
+
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Scrollbar personalizada */
+  .hourly-list::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .hourly-list::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+  }
+
+  .hourly-list::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+  }
+
+  .hourly-list::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  .hours-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .hour-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .hour-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  .hour-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .hour-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .status-pending {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .status-completed {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .status-partial {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .hour-data {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .data-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .data-label {
+    font-size: 0.8rem;
+    color: #6b7280;
+    font-weight: 500;
+  }
+
+  .data-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1f2937;
+  }
+
+  .data-value.goal {
+    color: #059669;
+  }
+
+  .data-value.produced {
+    color: #2563eb;
+  }
+
+  .data-value.rejected {
+    color: #dc2626;
+  }
+
+  .metrics-summary {
+    background: #f8fafc;
+    padding: 0.75rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .metric-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.25rem;
+  }
+
+  .metric-label {
+    font-size: 0.75rem;
+    color: #6b7280;
+  }
+
+  .metric-value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1f2937;
+  }
+
+  .hour-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+  }
+
+  /* Modal Styles */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+
+  .modal-content {
+    background: white;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .modal-header h3 {
+    margin: 0;
+    color: #1f2937;
+  }
+
+  .close-btn {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #6b7280;
+    padding: 0.25rem;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+  }
+
+  .close-btn:hover {
+    background: #f3f4f6;
+    color: #374151;
+  }
+
+  .modal-body {
+    padding: 1.5rem;
+  }
+
+  .modal-footer {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    padding: 1.5rem;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .form-group label {
+    font-weight: 500;
+    color: #374151;
+    font-size: 0.875rem;
+  }
+
+  .form-control {
+    padding: 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    transition: all 0.2s ease;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .metrics-preview {
+    background: #f8fafc;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-top: 1.5rem;
+  }
+
+  .metrics-preview h4 {
+    margin: 0 0 1rem 0;
+    color: #1f2937;
+    font-size: 1rem;
+  }
+
+  /* Responsividade */
+  @media (max-width: 768px) {
+    .control-header {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .summary-cards {
+      justify-content: center;
+    }
+
+    .summary-card {
+      min-width: auto;
+      flex: 1;
+    }
+
+    .hours-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .hour-data {
+      grid-template-columns: 1fr;
+    }
+
+    .form-row {
+      grid-template-columns: 1fr;
+    }
+
+    .action-buttons {
+      flex-direction: column;
+    }
+
+    .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
+
+<script>
+  // Sistema de Controle Hora a Hora
+class HourlyControlSystem {
+  hourlyData: Map<number, any>;
+  currentDate: Date;
+  currentHour: number | null;
+  isEditMode: boolean;
+  products: any[];
+
+  constructor() {
+    this.hourlyData = new Map();
+    this.currentDate = new Date();
+    this.currentHour = null;
+    this.isEditMode = false;
+    this.products = [];
+
+    this.init();
+  }
+
+  async init() {
+    this.setupEventListeners();
+    this.updateDateDisplay();
+    await this.loadProducts();
+    this.generateHoursList();
+    this.loadDataFromStorage();
+    this.updateSummaryCards();
+    this.updateDetailedStats();
+  }
+
+  async loadProducts() {
+    try {
+      const response = await fetch('/api/products');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          this.products = data.data.items;
+          this.populateProductFilters();
+          this.updateSummaryCards();
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao carregar produtos:', error);
+      this.products = [];
+    }
+  }
+
+  populateProductFilters() {
+    const productFilter = document.getElementById('productFilter');
+    const productSelect = document.getElementById('productSelect');
+
+    if (!productFilter || !productSelect) return;
+
+    // Limpar opções existentes (exceto a primeira)
+    productFilter.innerHTML = '<option value="">Todos os produtos</option>';
+    productSelect.innerHTML = '<option value="">Selecione o produto</option>';
+
+    // Adicionar produtos
+    this.products.forEach(product => {
+      const option1 = document.createElement('option');
+      option1.value = product.id;
+      option1.textContent = `${product.name} (${product.batch})`;
+      productFilter.appendChild(option1);
+
+      const option2 = document.createElement('option');
+      option2.value = product.id;
+      option2.textContent = `${product.name} - Lote: ${product.batch}`;
+      productSelect.appendChild(option2);
+    });
+  }
+
+  updateDateDisplay() {
+    const dateElement = document.getElementById('currentDate');
+    const shiftElement = document.getElementById('currentShift');
+
+    if (dateElement) {
+      const options = {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      };
+      dateElement.textContent = this.currentDate.toLocaleDateString('pt-BR', options);
+    }
+
+    if (shiftElement) {
+      const hour = this.currentDate.getHours();
+      const shift = hour >= 6 && hour < 18 ? 'Matutino' : 'Vespertino';
+      shiftElement.textContent = shift;
+    }
+  }
+
+  generateHoursList() {
+    const hourlyList = document.getElementById('hourlyList');
+    const emptyState = document.getElementById('emptyState');
+
+    if (!hourlyList) return;
+
+    hourlyList.innerHTML = '';
+
+    if (this.hourlyData.size === 0) {
+      if (emptyState) emptyState.style.display = 'block';
+      return;
+    }
+
+    if (emptyState) emptyState.style.display = 'none';
+
+    // Ordenar horas
+    const sortedHours = Array.from(this.hourlyData.keys()).sort((a, b) => a - b);
+
+    sortedHours.forEach(hour => {
+      const data = this.hourlyData.get(hour);
+      if (data) {
+        const listItem = this.createListItem(hour, data);
+        hourlyList.appendChild(listItem);
+      }
+    });
+  }
+
+  createListItem(hour: number, data: any) {
+    const item = document.createElement('div');
+    item.className = 'list-item';
+
+    const product = this.products.find(p => p.id === data.productId);
+    const status = this.getHourStatus(data);
+    const rejectionRate = this.calculateRejectionRate(data);
+    const productivity = this.calculateProductivity(data);
+
+    item.innerHTML = `
+      <div class="list-item-header">
+        <div>
+          <span class="hour-badge">⏰ ${this.formatHour(hour)}</span>
+          <div class="product-name">${product ? product.name : 'Produto não encontrado'}</div>
+        </div>
+        <span class="status-indicator status-${status}">${this.getStatusLabel(status)}</span>
+      </div>
+
+      <div class="metric-badge ${productivity >= 100 ? 'metric-good' : productivity >= 80 ? 'metric-warning' : 'metric-danger'}">
+        <div>${productivity.toFixed(1)}%</div>
+        <small>Produtividade</small>
+      </div>
+
+      <div class="metric-badge ${rejectionRate <= 5 ? 'metric-good' : rejectionRate <= 10 ? 'metric-warning' : 'metric-danger'}">
+        <div>${rejectionRate.toFixed(1)}%</div>
+        <small>Rejeição</small>
+      </div>
+
+      <div class="metric-badge">
+        <div>${data.goal || 0}</div>
+        <small>Meta</small>
+      </div>
+
+      <div class="metric-badge">
+        <div>${data.produced || 0}</div>
+        <small>Produzido</small>
+      </div>
+
+      <div class="metric-badge ${data.rejected > 0 ? 'metric-warning' : 'metric-good'}">
+        <div>${data.rejected || 0}</div>
+        <small>Rejeitado</small>
+      </div>
+
+      <div class="list-actions-cell">
+        <button class="btn btn-small btn-primary" onclick="hourlySystem.editHour(${hour})">
+          ✏️
+        </button>
+        <button class="btn btn-small btn-warning" onclick="hourlySystem.duplicateHour(${hour})">
+          📋
+        </button>
+        <button class="btn btn-small btn-secondary" onclick="hourlySystem.deleteHour(${hour})">
+          🗑️
+        </button>
+      </div>
+    `;
+
+    return item;
+  }
+
+  getHourStatus(data: any) {
+    if (!data.goal && !data.produced) return 'pending';
+    if (data.produced >= data.goal) return 'completed';
+    return 'partial';
+  }
+
+  getStatusLabel(status: string) {
+    const labels = {
+      pending: 'Pendente',
+      partial: 'Parcial',
+      completed: 'Concluída'
+    };
+    return labels[status as keyof typeof labels] || 'Pendente';
+  }
+
+  formatHour(hour: number) {
+    if (hour === 0) return '00:00';
+    if (hour < 12) return `${hour.toString().padStart(2, '0')}:00`;
+    return `${hour}:00`;
+  }
+
+  calculateRejectionRate(data: any) {
+    if (!data.produced || data.produced === 0) return 0;
+    return ((data.rejected / data.produced) * 100);
+  }
+
+  calculateProductivity(data: any) {
+    if (!data.goal || data.goal === 0) return 0;
+    const modQuantity = data.modQuantity || 1;
+    return ((data.produced / (data.goal * modQuantity)) * 100);
+  }
+
+  editHour(hour: number) {
+    const data = this.hourlyData.get(hour) || {};
+    this.currentHour = hour;
+    this.isEditMode = true;
+
+    this.populateModal(data);
+    this.showModal();
+  }
+
+  populateModal(data: any) {
+    // Popular select de horas
+    const hourSelect = document.getElementById('hourSelect') as HTMLSelectElement;
+    if (hourSelect) {
+      hourSelect.innerHTML = '';
+
+      for (let h = 6; h <= 23; h++) {
+        const option = document.createElement('option');
+        option.value = h.toString();
+        option.textContent = this.formatHour(h);
+        if (h === this.currentHour) option.selected = true;
+        hourSelect.appendChild(option);
+      }
+
+      for (let h = 0; h < 6; h++) {
+        const option = document.createElement('option');
+        option.value = h.toString();
+        option.textContent = this.formatHour(h);
+        if (h === this.currentHour) option.selected = true;
+        hourSelect.appendChild(option);
+      }
+    }
+
+    // Popular select de produtos
+    const productSelect = document.getElementById('productSelect') as HTMLSelectElement;
+    if (productSelect && this.products.length > 0) {
+      productSelect.value = data.productId || '';
+      this.updateProductInfo(data.productId);
+    }
+
+    // Popular campos
+    const goalInput = document.getElementById('goalInput') as HTMLInputElement;
+    const producedInput = document.getElementById('producedInput') as HTMLInputElement;
+    const rejectedInput = document.getElementById('rejectedInput') as HTMLInputElement;
+    const modQuantity = document.getElementById('modQuantity') as HTMLInputElement;
+    const notesInput = document.getElementById('notesInput') as HTMLTextAreaElement;
+
+    if (goalInput) goalInput.value = data.goal || '';
+    if (producedInput) producedInput.value = data.produced || '';
+    if (rejectedInput) rejectedInput.value = data.rejected || '';
+    if (modQuantity) modQuantity.value = data.modQuantity || '1';
+    if (notesInput) notesInput.value = data.notes || '';
+
+    // Atualizar título do modal
+    const modalTitle = document.getElementById('modalTitle');
+    if (modalTitle) {
+      modalTitle.textContent = this.isEditMode ? `Editar Controle - ${this.formatHour(this.currentHour!)}` : 'Inserir Controle de Produção';
+    }
+
+    this.updateMetricsPreview();
+  }
+
+  updateProductInfo(productId: string | null) {
+    const productInfo = document.getElementById('productInfo');
+    const productDetails = document.getElementById('productDetails');
+
+    if (!productId || !productInfo || !productDetails) {
+      if (productInfo) productInfo.style.display = 'none';
+      return;
+    }
+
+    const product = this.products.find(p => p.id === productId);
+    if (!product) {
+      if (productInfo) productInfo.style.display = 'none';
+      return;
+    }
+
+    if (productInfo) productInfo.style.display = 'block';
+
+    const formattedManufactureDate = product.manufacture_date ?
+      new Date(product.manufacture_date).toLocaleDateString('pt-BR') : 'N/A';
+    const formattedExpiryDate = product.expiry_date ?
+      new Date(product.expiry_date).toLocaleDateString('pt-BR') : 'N/A';
+
+    productDetails!.innerHTML = `
+      <div class="product-detail-item">
+        <span class="detail-label">Lote:</span>
+        <span class="detail-value">${product.batch}</span>
+      </div>
+      <div class="product-detail-item">
+        <span class="detail-label">Quantidade:</span>
+        <span class="detail-value">${product.quantity} kg</span>
+      </div>
+      <div class="product-detail-item">
+        <span class="detail-label">Fabricação:</span>
+        <span class="detail-value">${formattedManufactureDate}</span>
+      </div>
+      <div class="product-detail-item">
+        <span class="detail-label">Validade:</span>
+        <span class="detail-value">${formattedExpiryDate}</span>
+      </div>
+      <div class="product-detail-item">
+        <span class="detail-label">OP:</span>
+        <span class="detail-value">${product.op || 'N/A'}</span>
+      </div>
+      <div class="product-detail-item">
+        <span class="detail-label">Status:</span>
+        <span class="detail-value">${product.status || 'N/A'}</span>
+      </div>
+    `;
+  }
+
+  updateMetricsPreview() {
+    const goal = parseFloat((document.getElementById('goalInput') as HTMLInputElement)?.value) || 0;
+    const produced = parseFloat((document.getElementById('producedInput') as HTMLInputElement)?.value) || 0;
+    const rejected = parseFloat((document.getElementById('rejectedInput') as HTMLInputElement)?.value) || 0;
+    const modQuantity = parseFloat((document.getElementById('modQuantity') as HTMLInputElement)?.value) || 1;
+
+    // Calcular métricas
+    const rejectionRate = produced > 0 ? (rejected / produced) * 100 : 0;
+    const productivity = goal > 0 ? (produced / (goal * modQuantity)) * 100 : 0;
+
+    // Atualizar display
+    const rejectionElement = document.getElementById('rejectionRate');
+    const productivityElement = document.getElementById('productivity');
+    const efficiencyElement = document.getElementById('efficiency');
+
+    if (rejectionElement) rejectionElement.textContent = rejectionRate.toFixed(2) + '%';
+    if (productivityElement) productivityElement.textContent = productivity.toFixed(2) + '%';
+    if (efficiencyElement) efficiencyElement.textContent = ((rejectionRate < 5 ? 100 : 100 - rejectionRate)).toFixed(2) + '%';
+  }
+
+  showModal() {
+    const modal = document.getElementById('hourModal');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  closeModal() {
+    const modal = document.getElementById('hourModal');
+    if (modal) modal.style.display = 'none';
+    this.currentHour = null;
+    this.isEditMode = false;
+  }
+
+  saveHourData() {
+    const hourSelect = document.getElementById('hourSelect') as HTMLSelectElement;
+    const productSelect = document.getElementById('productSelect') as HTMLSelectElement;
+    const goal = parseFloat((document.getElementById('goalInput') as HTMLInputElement)?.value);
+    const produced = parseFloat((document.getElementById('producedInput') as HTMLInputElement)?.value);
+    const rejected = parseFloat((document.getElementById('rejectedInput') as HTMLInputElement)?.value);
+    const modQuantity = parseFloat((document.getElementById('modQuantity') as HTMLInputElement)?.value);
+    const notes = (document.getElementById('notesInput') as HTMLTextAreaElement)?.value;
+
+    const hour = parseInt(hourSelect?.value || '');
+    const productId = productSelect?.value || '';
+
+    if (!hourSelect?.value || !productSelect?.value || isNaN(goal) || isNaN(produced)) {
+      alert('Por favor, preencha todos os campos obrigatórios.');
+      return;
+    }
+
+    // Salvar dados
+    this.hourlyData.set(hour, {
+      productId,
+      goal,
+      produced,
+      rejected,
+      modQuantity,
+      notes,
+      timestamp: new Date().toISOString()
+    });
+
+    this.saveDataToStorage();
+    this.updateSummaryCards();
+    this.updateDetailedStats();
+    this.refreshHoursDisplay();
+    this.closeModal();
+
+    // Feedback visual
+    this.showNotification('Dados salvos com sucesso!', 'success');
+  }
+
+  refreshHoursDisplay() {
+    this.generateHoursList();
+  }
+
+  updateSummaryCards() {
+    const totalProducts = this.products.length;
+    const totalGoals = this.hourlyData.size;
+    const completedGoals = Array.from(this.hourlyData.values()).filter((data: any) =>
+      data.produced >= data.goal && data.goal > 0
+    ).length;
+
+    const productivities = Array.from(this.hourlyData.values())
+      .filter((data: any) => data.goal > 0)
+      .map((data: any) => this.calculateProductivity(data));
+
+    const avgProductivity = productivities.length > 0
+      ? productivities.reduce((a: number, b: number) => a + b, 0) / productivities.length
+      : 0;
+
+    const totalProductsElement = document.getElementById('totalProducts');
+    const totalGoalsElement = document.getElementById('totalGoals');
+    const completedGoalsElement = document.getElementById('completedGoals');
+    const avgProductivityElement = document.getElementById('avgProductivity');
+
+    if (totalProductsElement) totalProductsElement.textContent = totalProducts.toString();
+    if (totalGoalsElement) totalGoalsElement.textContent = totalGoals.toString();
+    if (completedGoalsElement) completedGoalsElement.textContent = completedGoals.toString();
+    if (avgProductivityElement) avgProductivityElement.textContent = avgProductivity.toFixed(1) + '%';
+  }
+
+  updateDetailedStats() {
+    const statsGrid = document.getElementById('statsGrid');
+    if (!statsGrid) return;
+
+    const totalProduced = Array.from(this.hourlyData.values())
+      .reduce((sum: number, data: any) => sum + (data.produced || 0), 0);
+
+    const totalRejected = Array.from(this.hourlyData.values())
+      .reduce((sum: number, data: any) => sum + (data.rejected || 0), 0);
+
+    const totalGoal = Array.from(this.hourlyData.values())
+      .reduce((sum: number, data: any) => sum + (data.goal || 0), 0);
+
+    const avgRejectionRate = totalProduced > 0 ? (totalRejected / totalProduced) * 100 : 0;
+    const overallProductivity = totalGoal > 0 ? (totalProduced / totalGoal) * 100 : 0;
+
+    statsGrid.innerHTML = `
+      <div class="stat-card">
+        <div class="stat-value">${totalProduced.toFixed(1)}</div>
+        <div class="stat-label">Total Produzido (kg)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${totalRejected.toFixed(1)}</div>
+        <div class="stat-label">Total Rejeitado (kg)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${totalGoal.toFixed(1)}</div>
+        <div class="stat-label">Meta Total (kg)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${avgRejectionRate.toFixed(2)}%</div>
+        <div class="stat-label">Taxa Rejeição Média</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${overallProductivity.toFixed(1)}%</div>
+        <div class="stat-label">Produtividade Geral</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">${this.hourlyData.size}</div>
+        <div class="stat-label">Horas Controladas</div>
+      </div>
+    `;
+
+    // Mostrar estatísticas se houver dados
+    const detailedStats = document.getElementById('detailedStats');
+    if (detailedStats) {
+      detailedStats.style.display = this.hourlyData.size > 0 ? 'block' : 'none';
+    }
+  }
+
+  saveDataToStorage() {
+    const dataToSave = {
+      date: this.currentDate.toISOString().split('T')[0],
+      hourlyData: Array.from(this.hourlyData.entries())
+    };
+
+    localStorage.setItem('hourlyControlData', JSON.stringify(dataToSave));
+  }
+
+  loadDataFromStorage() {
+    const saved = localStorage.getItem('hourlyControlData');
+    if (saved) {
+      try {
+        const data = JSON.parse(saved);
+        const savedDate = data.date;
+        const today = this.currentDate.toISOString().split('T')[0];
+
+        if (savedDate === today) {
+          this.hourlyData = new Map(data.hourlyData);
+        }
+      } catch (error) {
+        console.error('Erro ao carregar dados salvos:', error);
+      }
+    }
+  }
+
+  showNotification(message: string, type = 'info') {
+    // Implementar sistema de notificações se necessário
+    console.log(`[${type.toUpperCase()}] ${message}`);
+  }
+
+  setupEventListeners() {
+    // Atualizar métricas em tempo real
+    ['goalInput', 'producedInput', 'rejectedInput', 'modQuantity'].forEach(id => {
+      const element = document.getElementById(id);
+      if (element) {
+        element.addEventListener('input', () => this.updateMetricsPreview());
+      }
+    });
+
+    // Atualizar informações do produto quando selecionado
+    const productSelect = document.getElementById('productSelect');
+    if (productSelect) {
+      productSelect.addEventListener('change', (e) => {
+        const target = e.target as HTMLSelectElement;
+        this.updateProductInfo(target.value);
+      });
+    }
+
+    // Filtro de produtos
+    const productFilter = document.getElementById('productFilter');
+    if (productFilter) {
+      productFilter.addEventListener('change', (e) => {
+        const target = e.target as HTMLSelectElement;
+        this.filterByProduct(target.value);
+      });
+    }
+  }
+
+  filterByProduct(productId: string) {
+    // Implementar filtro se necessário
+    console.log('Filtrando por produto:', productId);
+  }
+
+  addNewHour() {
+    // Encontrar próxima hora disponível
+    for (let hour = 6; hour <= 23; hour++) {
+      if (!this.hourlyData.has(hour)) {
+        this.editHour(hour);
+        return;
+      }
+    }
+    for (let hour = 0; hour < 6; hour++) {
+      if (!this.hourlyData.has(hour)) {
+        this.editHour(hour);
+        return;
+      }
+    }
+
+    alert('Todas as horas já foram adicionadas!');
+  }
+
+  exportHourlyData() {
+    const data = Array.from(this.hourlyData.entries()).map(([hour, data]) => {
+      const product = this.products.find(p => p.id === data.productId);
+      return {
+        hora: this.formatHour(hour),
+        produto: product ? product.name : 'N/A',
+        lote: product ? product.batch : 'N/A',
+        meta: data.goal,
+        produzido: data.produced,
+        rejeitado: data.rejected,
+        mod: data.modQuantity,
+        rejeicao: this.calculateRejectionRate(data).toFixed(2),
+        produtividade: this.calculateProductivity(data).toFixed(2),
+        observacoes: data.notes
+      };
+    });
+
+    const csv = this.arrayToCSV(data);
+    this.downloadCSV(csv, `controle-horario-${this.currentDate.toISOString().split('T')[0]}.csv`);
+  }
+
+  arrayToCSV(data: any[]) {
+    if (data.length === 0) return '';
+
+    const headers = Object.keys(data[0]);
+    const csvRows = [
+      headers.join(','),
+      ...data.map(row =>
+        headers.map(header => JSON.stringify(row[header] || '')).join(',')
+      )
+    ];
+
+    return csvRows.join('\n');
+  }
+
+  downloadCSV(csv: string, filename: string) {
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  }
+
+  clearAllData() {
+    if (confirm('Tem certeza que deseja limpar todos os dados do dia? Esta ação não pode ser desfeita.')) {
+      this.hourlyData.clear();
+      localStorage.removeItem('hourlyControlData');
+      this.refreshHoursDisplay();
+      this.updateSummaryCards();
+      this.updateDetailedStats();
+    }
+  }
+
+  deleteHour(hour: number) {
+    if (confirm(`Deseja excluir os dados da hora ${this.formatHour(hour)}?`)) {
+      this.hourlyData.delete(hour);
+      this.saveDataToStorage();
+      this.refreshHoursDisplay();
+      this.updateSummaryCards();
+      this.updateDetailedStats();
+    }
+  }
+
+  duplicateHour(hour: number) {
+    const data = this.hourlyData.get(hour);
+    if (!data) return;
+
+    // Encontrar próxima hora disponível
+    for (let h = 6; h <= 23; h++) {
+      if (!this.hourlyData.has(h)) {
+        this.hourlyData.set(h, { ...data, timestamp: new Date().toISOString() });
+        break;
+      }
+    }
+    for (let h = 0; h < 6; h++) {
+      if (!this.hourlyData.has(h)) {
+        this.hourlyData.set(h, { ...data, timestamp: new Date().toISOString() });
+        break;
+      }
+    }
+
+    this.saveDataToStorage();
+    this.refreshHoursDisplay();
+    this.updateSummaryCards();
+  }
+}
+
+  // Inicializar o sistema
+  const hourlySystem = new HourlyControlSystem();
+
+  // Tornar funções globais para uso nos botões
+  window.hourlySystem = hourlySystem;
+  window.addNewHour = () => hourlySystem.addNewHour();
+  window.exportHourlyData = () => hourlySystem.exportHourlyData();
+  window.closeModal = () => hourlySystem.closeModal();
+  window.saveHourData = () => hourlySystem.saveHourData();
+</script>

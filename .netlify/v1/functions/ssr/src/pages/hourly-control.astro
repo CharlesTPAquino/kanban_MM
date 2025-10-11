@@ -1,0 +1,138 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import HourlyControlComponent from '../components/HourlyControl.astro';
+import '../styles/global.css';
+---
+
+<Layout>
+  <Header
+    title="⏰ Controle Hora a Hora"
+    subtitle="Sistema de Metas e Produtividade - Setor Mistura e Manipulação"
+  />
+
+  <!-- Botões de Navegação Rápida -->
+  <div class="container py-6">
+    <div class="navigation-cards">
+      <a href="/" class="nav-card">
+        <div class="nav-icon">📦</div>
+        <h3>Produtos</h3>
+        <p>Gerencie seu inventário de produtos</p>
+        <span class="nav-arrow">←</span>
+      </a>
+      <div class="nav-card active">
+        <div class="nav-icon">⏰</div>
+        <h3>Controle Hora a Hora</h3>
+        <p>Acompanhe metas e produtividade</p>
+        <span class="current-page">Página Atual</span>
+      </div>
+    </div>
+  </div>
+  <!-- Dashboard de Controle Horário -->
+  <div class="container py-8">
+    <div class="hourly-dashboard">
+      <HourlyControlComponent />
+    </div>
+  </div>
+
+<style>
+  :root {
+    --color-primary: #0056B8;
+    --color-secondary: #7CB8FF;
+    --color-bg: #F8FAFC;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    font-family: 'Inter', sans-serif;
+    color: #1f2937;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+
+  .hourly-dashboard {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    padding: 2rem;
+  }
+
+  /* Navegação */
+  .navigation-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .nav-card {
+    background: #fff;
+    border: 2px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 1.75rem;
+    text-align: center;
+    text-decoration: none;
+    color: #374151;
+    transition: all 0.3s ease;
+    position: relative;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .nav-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--color-primary);
+    box-shadow: 0 6px 20px rgba(0, 86, 184, 0.15);
+  }
+
+  .nav-card.active {
+    border-color: var(--color-primary);
+    background: linear-gradient(135deg, #e0edff 0%, #f0f7ff 100%);
+  }
+
+  .nav-icon {
+    width: 2rem;
+    height: 2rem;
+    color: var(--color-primary);
+    margin: 0 auto 0.75rem;
+  }
+
+  .nav-card h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .nav-card p {
+    color: #6b7280;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+
+  .current-page,
+  .nav-arrow {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: var(--color-primary);
+    color: #fff;
+    padding: 0.4rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .nav-card:first-child .nav-arrow {
+    left: 0.75rem;
+    right: auto;
+  }
+
+  @media (max-width: 768px) {
+    .navigation-cards {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  }
+</style>

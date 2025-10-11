@@ -1,0 +1,54 @@
+---
+---
+
+<div id="notification" class="notification"></div>
+
+<style>
+  .notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 1rem 1.5rem;
+    border-radius: 12px;
+    color: white;
+    font-weight: 600;
+    z-index: 1000;
+    transform: translateX(400px);
+    transition: all 0.3s ease;
+    min-width: 300px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  .notification.show {
+    transform: translateX(0);
+  }
+
+  .notification.success {
+    background: #27ae60;
+  }
+
+  .notification.error {
+    background: #e74c3c;
+  }
+
+  .notification.warning {
+    background: #f39c12;
+  }
+
+  .notification.info {
+    background: #17a2b8;
+  }
+
+  @media (max-width: 768px) {
+    .notification {
+      min-width: auto;
+      left: 20px;
+      right: 20px;
+      transform: translateY(-100px);
+    }
+
+    .notification.show {
+      transform: translateY(0);
+    }
+  }
+</style>
