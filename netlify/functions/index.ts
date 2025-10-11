@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
-import { ProductRepository } from '../../../lib/repositories/product.repository';
-import { initializeDatabase } from '../../../lib/db';
+import { ProductRepository } from '../../src/lib/repositories/product.repository';
+import { initializeDatabase } from '../../src/lib/db';
 
 // Inicializa o banco ao carregar o módulo
 initializeDatabase().catch(error => {
