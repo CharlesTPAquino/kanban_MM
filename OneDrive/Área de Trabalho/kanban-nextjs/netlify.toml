@@ -1,0 +1,26 @@
+[build]
+  # Comando de build para Next.js
+  command = "npm run build"
+
+  # Diretório de publicação - deve ser .next para Next.js (não dist)
+  publish = ".next"
+
+# Configurações específicas para o ambiente de produção
+[build.environment]
+  # Otimizar para produção
+  NODE_ENV = "production"
+
+# Headers de segurança
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-XSS-Protection = "1; mode=block"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Redirects para SPA (se necessário)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
