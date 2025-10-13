@@ -9,6 +9,8 @@
 [build.environment]
   # Otimizar para produção
   NODE_ENV = "production"
+  # Desabilitar telemetry do Next.js
+  NEXT_TELEMETRY_DISABLED = "1"
 
 # Headers de segurança
 [[headers]]
@@ -24,3 +26,7 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Configurações específicas para funções serverless (se houver)
+[functions]
+  directory = "netlify/functions"
