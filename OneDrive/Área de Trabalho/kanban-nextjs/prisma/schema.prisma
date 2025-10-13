@@ -1,0 +1,449 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Tipos de estágios do processo de produção
+enum ProductStage {
+  producao_1kg
+  avaliacao_cor
+  testes_cq
+  producao_reator
+  avaliacao_cor_reator
+  testes_performance_reator
+  aprovado
+}
+
+enum ProductStatus {
+  in_progress
+  paused
+  completed
+  blocked
+}
+
+// Turnos de trabalho
+enum Shift {
+  morning
+  afternoon
+  night
+}
+
+// Status de eficiência do controle hora a hora
+enum EfficiencyStatus {
+  on_track
+  behind
+  ahead
+  completed
+}
+
+// Controle Hora a Hora - Sistema integrado de acompanhamento de produtividade por estágio
+model HourlyControl {
+  id              String   @id @default(cuid())
+  date            DateTime @default(now())
+  shift           Shift
+  operator        String
+  productId       String
+  productName     String
+  targetQuantity  Int      // Meta de produção por hora para este estágio
+  actualQuantity  Int      // Produzido realmente neste estágio
+  efficiency      Int      // Eficiência (%) neste estágio
+  status          EfficiencyStatus @default(on_track)
+  notes           String?
+  stage           ProductStage // Estágio atual sendo monitorado
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relacionamento com produto
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("hourly_controls")
+}
+
+// Produto principal do sistema Kanban
+model Product {
+  id            String   @id @default(cuid())
+  name          String
+  op            String   // Ordem de produção
+  batch         String   // Lote
+  quantity      Float    // Quantidade em kg
+  currentStage  ProductStage @default(producao_1kg)
+  status        ProductStatus @default(in_progress)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relacionamentos
+  stagesHistory   StageHistory[]
+  hourlyControls  HourlyControl[]
+
+  @@map("products")
+}
+
+// Histórico de estágios de um produto (mantido para rastreamento detalhado)
+model StageHistory {
+  id        String   @id @default(cuid())
+  stage     ProductStage
+  startTime DateTime @default(now())
+  endTime   DateTime?
+  mod       Int      @default(1) // Mão de obra disponibilizada
+  notes     String?
+  productId String
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("stage_history")
+}
+
+// Modelo CEP - Controle Estatístico de Processos
+model ProcessData {
+  id              String   @id @default(cuid())
+  productId       String?
+  productName     String?
+  stage           ProductStage?
+  measurement     Float    // Valor medido
+  subgroup        Int      @default(1) // Subgrupo/amostra
+  timestamp       DateTime @default(now())
+  operator        String?
+  notes           String?
+
+  // Relacionamentos
+  controlChartId  String?
+  controlChart    ControlChart? @relation(fields: [controlChartId], references: [id], onDelete: Cascade)
+
+  @@map("process_data")
+}
+
+// Cartas de Controle configuradas
+model ControlChart {
+  id              String   @id @default(cuid())
+  name            String   // Nome da carta (ex: "Viscosidade - Produção 1kg")
+  productId       String?  // Produto específico ou null para geral
+  stage           ProductStage? // Estágio específico ou null para geral
+  chartType       ControlChartType
+  characteristic  String   // Característica medida (ex: "viscosidade", "pH", "temperatura")
+
+  // Parâmetros estatísticos
+  sampleSize      Int      @default(5) // Tamanho da amostra
+  frequency       Int      @default(1) // Frequência de medição (horas)
+
+  // Limites de controle calculados
+  xBarBar         Float?   // Média das médias (linha central X)
+  rBar            Float?   // Média das amplitudes (linha central R)
+  sBar            Float?   // Média dos desvios padrão (linha central S)
+  uclX            Float?   // Limite de controle superior X
+  lclX            Float?   // Limite de controle inferior X
+  uclR            Float?   // Limite de controle superior R
+  lclR            Float?   // Limite de controle inferior R
+  uclS            Float?   // Limite de controle superior S
+  lclS            Float?   // Limite de controle inferior S
+
+  // Status e configuração
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relacionamentos
+  processData     ProcessData[]
+  capabilityAnalysis ProcessCapability[]
+
+  @@map("control_charts")
+}
+
+// Análise de Capacidade do Processo
+model ProcessCapability {
+  id              String   @id @default(cuid())
+  controlChartId  String
+  analysisDate    DateTime @default(now())
+
+  // Dados básicos
+  sampleSize      Int
+  totalSamples    Int
+
+  // Estatísticas básicas
+  overallMean     Float   // Média geral
+  overallStdDev   Float   // Desvio padrão geral
+  overallMin      Float   // Valor mínimo
+  overallMax      Float   // Valor máximo
+
+  // Índices de capacidade (Cp, Cpk)
+  cp              Float?  // Capacidade do processo
+  cpu             Float?  // Capacidade superior
+  cpl             Float?  // Capacidade inferior
+  cpk             Float?  // Índice de capacidade mínimo
+  k               Float   // Centralização (Cp - Cpk)
+
+  // Índices de performance (Pp, Ppk)
+  pp              Float?  // Performance do processo
+  ppu             Float?  // Performance superior
+  ppl             Float?  // Performance inferior
+  ppk             Float?  // Índice de performance mínimo
+
+  // Nível Sigma
+  sigmaLevel      Float?  // Nível sigma estimado
+  dpmo            Float?  // Defeitos por milhão de oportunidades
+
+  // Interpretação
+  isCapable       Boolean @default(false) // Processo capaz?
+  interpretation  String? // Interpretação dos resultados
+
+  // Relacionamentos
+  controlChart    ControlChart @relation(fields: [controlChartId], references: [id], onDelete: Cascade)
+
+  @@map("process_capability")
+}
+
+// Análise Estatística Geral
+model StatisticalAnalysis {
+  id              String   @id @default(cuid())
+  productId       String?
+  stage           ProductStage?
+  analysisType    AnalysisType
+  analysisDate    DateTime @default(now())
+
+  // Período da análise
+  startDate       DateTime
+  endDate         DateTime
+
+  // Estatísticas calculadas
+  mean            Float
+  median          Float
+  mode            Float?
+  stdDev          Float
+  variance        Float
+  min             Float
+  max             Float
+  range           Float
+  q1              Float   // Primeiro quartil
+  q3              Float   // Terceiro quartil
+  iqr             Float   // Intervalo interquartil
+
+  // Análise de tendência
+  trend           TrendType?
+  slope           Float?  // Coeficiente angular da tendência
+  correlation     Float?  // Coeficiente de correlação
+
+  // Interpretação
+  interpretation  String?
+
+  @@map("statistical_analysis")
+}
+
+// Enums para CEP
+enum ControlChartType {
+  x_bar_r     // X-barra e R (médias e amplitudes)
+  x_bar_s     // X-barra e S (médias e desvios padrão)
+  i_mr        // Individuais e amplitude móvel
+  p           // Proporção de defeituosos
+  np          // Número de defeitos
+  c           // Número de defeitos
+  u           // Defeitos por unidade
+}
+
+enum AnalysisType {
+  basic_stats     // Estatísticas básicas
+  trend_analysis  // Análise de tendência
+  capability      // Análise de capacidade
+  stability       // Análise de estabilidade
+  comparison      // Comparação entre períodos
+}
+
+enum TrendType {
+  increasing    // Tendência crescente
+  decreasing    // Tendência decrescente
+  stable        // Estável
+  cyclic        // Cíclico
+  erratic       // Errático
+}
+
+// Modelo BPM - Business Process Management
+model ProcessDefinition {
+  id              String   @id @default(cuid())
+  name            String   // Nome do processo (ex: "Produção de Produto X")
+  description     String?
+  version         String   @default("1.0")
+  status          ProcessStatus @default(draft)
+
+  // Relacionamentos com produtos/estágios
+  productId       String?
+  stage           ProductStage?
+
+  // Configurações BPM
+  isActive        Boolean  @default(false)
+  priority        Int      @default(1) // Prioridade do processo
+  slaHours        Int?     // SLA em horas
+
+  // Métricas automáticas
+  totalInstances  Int      @default(0)
+  completedInstances Int   @default(0)
+  avgExecutionTime Float? // Tempo médio de execução em horas
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relacionamentos
+  activities      ActivityDefinition[]
+  instances       ProcessInstance[]
+  metrics         ProcessMetrics[]
+
+  @@map("process_definitions")
+}
+
+// Definição de atividades/tarefas dentro de um processo
+model ActivityDefinition {
+  id              String   @id @default(cuid())
+  name            String   // Nome da atividade (ex: "Misturar Ingredientes")
+  description     String?
+  type            ActivityType
+  order           Int      // Ordem de execução
+
+  // Recursos necessários
+  requiredSkills  String[] // Habilidades necessárias
+  estimatedDuration Int   // Duração estimada em minutos
+  requiredEquipment String[] // Equipamentos necessários
+
+  // Controle de qualidade
+  qualityGates    Json?   // Portões de qualidade
+  inspectionPoints Json?  // Pontos de inspeção
+
+  // Relacionamentos BPM
+  processId       String
+  process         ProcessDefinition @relation(fields: [processId], references: [id], onDelete: Cascade)
+
+  // Transições
+  incomingTransitions WorkflowTransition[] @relation("IncomingTransitions")
+  outgoingTransitions WorkflowTransition[] @relation("OutgoingTransitions")
+
+  // Instâncias
+  instances       ActivityInstance[]
+
+  @@map("activity_definitions")
+}
+
+// Instância de processo em execução
+model ProcessInstance {
+  id              String   @id @default(cuid())
+  processId       String
+  status          InstanceStatus @default(running)
+
+  // Controle de execução
+  startedAt       DateTime @default(now())
+  completedAt     DateTime?
+  dueDate         DateTime?
+
+  // Relacionamentos
+  process         ProcessDefinition @relation(fields: [processId], references: [id])
+  activities      ActivityInstance[]
+  metrics         ProcessMetrics[]
+
+  @@map("process_instances")
+}
+
+// Instância de atividade em execução
+model ActivityInstance {
+  id              String   @id @default(cuid())
+  activityId      String
+  instanceId      String
+  status          InstanceStatus @default(ready)
+
+  // Controle de execução
+  startedAt       DateTime?
+  completedAt     DateTime?
+  assignedTo      String?  // Usuário responsável
+  priority        Int      @default(1)
+
+  // Recursos utilizados
+  actualDuration  Int?     // Duração real em minutos
+  notes           String?
+
+  // Relacionamentos
+  activity        ActivityDefinition @relation(fields: [activityId], references: [id])
+  processInstance ProcessInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@map("activity_instances")
+}
+
+// Transições de workflow entre atividades
+model WorkflowTransition {
+  id              String   @id @default(cuid())
+  name            String   // Nome da transição
+  condition       String?  // Condição para transição (ex: "aprovado" ou expressão)
+
+  // Relacionamentos
+  fromActivityId  String
+  toActivityId    String
+  processId       String
+
+  fromActivity    ActivityDefinition @relation("IncomingTransitions", fields: [fromActivityId], references: [id])
+  toActivity      ActivityDefinition @relation("OutgoingTransitions", fields: [toActivityId], references: [id])
+
+  @@map("workflow_transitions")
+}
+
+// Métricas de performance de processos
+model ProcessMetrics {
+  id              String   @id @default(cuid())
+  processId       String?
+  instanceId      String?
+
+  // Métricas de tempo
+  cycleTime       Float?   // Tempo de ciclo em horas
+  leadTime        Float?   // Tempo de liderança em horas
+  waitingTime     Float?   // Tempo de espera em horas
+  processingTime  Float?   // Tempo de processamento em horas
+
+  // Métricas de qualidade
+  defectRate      Float?   // Taxa de defeitos (%)
+  reworkRate      Float?   // Taxa de retrabalho (%)
+  firstPassYield  Float?   // Rendimento primeira passagem (%)
+
+  // Métricas de eficiência
+  resourceUtilization Float? // Utilização de recursos (%)
+  costPerUnit     Float?   // Custo por unidade
+
+  // Métricas BPM específicas
+  throughput      Float?   // Vazão (unidades/hora)
+  bottleneckIndex Float?   // Índice de gargalo
+
+  measuredAt      DateTime @default(now())
+
+  // Relacionamentos
+  process         ProcessDefinition? @relation(fields: [processId], references: [id])
+  instance        ProcessInstance? @relation(fields: [instanceId], references: [id])
+
+  @@map("process_metrics")
+}
+
+// Enums para BPM
+enum ProcessStatus {
+  draft       // Rascunho
+  active      // Ativo
+  inactive    // Inativo
+  deprecated  // Descontinuado
+}
+
+enum ActivityType {
+  user_task       // Tarefa humana
+  service_task    // Tarefa automática
+  script_task     // Tarefa de script
+  manual_task     // Tarefa manual
+  decision_task   // Tarefa de decisão
+  parallel_gateway // Gateway paralelo
+  exclusive_gateway // Gateway exclusivo
+  inclusive_gateway // Gateway inclusivo
+}
+
+enum InstanceStatus {
+  ready       // Pronto para iniciar
+  running     // Em execução
+  completed   // Concluído
+  failed      // Falhou
+  cancelled   // Cancelado
+  suspended   // Suspenso
+  waiting     // Aguardando
+}
