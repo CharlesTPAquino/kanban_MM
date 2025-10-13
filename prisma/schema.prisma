@@ -303,9 +303,9 @@ model ActivityDefinition {
   order           Int      // Ordem de execução
 
   // Recursos necessários
-  requiredSkills  String[] // Habilidades necessárias
+  requiredSkills  String? // Habilidades necessárias (JSON string)
   estimatedDuration Int   // Duração estimada em minutos
-  requiredEquipment String[] // Equipamentos necessários
+  requiredEquipment String? // Equipamentos necessários (JSON string)
 
   // Controle de qualidade
   qualityGates    Json?   // Portões de qualidade
