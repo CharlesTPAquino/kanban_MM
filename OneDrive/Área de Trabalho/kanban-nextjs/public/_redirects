@@ -1,1 +1,8 @@
+# Next.js SPA routing - fallback to index for client-side routing
 /*    /index.html   200
+
+# Optional: API routes (if using API routes)
+/api/*  /api/:splat  200
+
+# Security headers for API routes
+/api/*  X-Robots-Tag: noindex  200
