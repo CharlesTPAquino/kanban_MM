@@ -1,8 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    suppressHydrationWarning: true,
-  },
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -10,7 +7,7 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   // Configurações para melhor compatibilidade com Netlify
-  output: 'export',
+  // output: 'export',  // ❌ Comentado - incompatível com rotas de API
   trailingSlash: true,
   images: {
     unoptimized: true,

@@ -159,7 +159,7 @@ export class ProductService {
       actualQuantity: number
       notes?: string
     }
-  ): Promise<{ product: Product; hourlyControl: any }> {
+  ): Promise<{ product: Product; hourlyControl: { id: string; date: string; shift: string; operator: string; productId: string; productName: string; targetQuantity: number; actualQuantity: number; efficiency: number; status: string; notes?: string; stage: string; createdAt: string; updatedAt: string } | null }> {
     try {
       // Buscar produto atual
       const product = await prisma.product.findUnique({
@@ -219,8 +219,18 @@ export class ProductService {
       const hourlyControl = await IntegrationService.createHourlyControl(
         productId,
         nextStage,
-        hourlyControlData
+        {
+          operator: hourlyControlData.operator,
+          shift: hourlyControlData.shift,
+          targetQuantity: hourlyControlData.targetQuantity,
+          actualQuantity: hourlyControlData.actualQuantity,
+          notes: hourlyControlData.notes
+        }
       )
+
+      if (!hourlyControl) {
+        throw new Error('Falha ao criar controle hora a hora')
+      }
 
       return {
         product: this.transformPrismaProduct(updatedProduct),
@@ -343,22 +353,35 @@ export class ProductService {
 
   // Calcular estatísticas
   static async getStats() {
-    const products = await prisma.product.findMany({
-      include: {
-        stagesHistory: true,
-        hourlyControls: true
+    try {
+      const products = await prisma.product.findMany({
+        include: {
+          stagesHistory: true,
+          hourlyControls: true
+        }
+      })
+
+      const stats = {
+        total: products.length,
+        inProgress: products.filter(p => p.status === 'in_progress').length,
+        paused: products.filter(p => p.status === 'paused').length,
+        completed: products.filter(p => p.status === 'completed').length,
+        blocked: products.filter(p => p.status === 'blocked').length,
       }
-    })
 
-    const stats = {
-      total: products.length,
-      inProgress: products.filter(p => p.status === 'in_progress').length,
-      paused: products.filter(p => p.status === 'paused').length,
-      completed: products.filter(p => p.status === 'completed').length,
-      blocked: products.filter(p => p.status === 'blocked').length,
+      return stats
+    } catch (error) {
+      console.error('Erro ao buscar estatísticas:', error)
+
+      // Retorna estatísticas vazias em caso de erro
+      return {
+        total: 0,
+        inProgress: 0,
+        paused: 0,
+        completed: 0,
+        blocked: 0,
+      }
     }
-
-    return stats
   }
 
   // Transformar dados do Prisma para formato da aplicação

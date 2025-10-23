@@ -1,37 +1,49 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { ProductService } from '@/lib/product-service'
+import { prisma } from '@/lib/prisma' // ou onde estiver seu cliente Prisma
 
-// GET /api/products - Listar todos os produtos
 export async function GET() {
   try {
-    const products = await ProductService.getAllProducts()
-    const stats = await ProductService.getStats()
+    console.log('=== Iniciando busca de produtos ===')
+    console.log('DATABASE_URL existe?', !!process.env.DATABASE_URL)
+    console.log('DATABASE_URL:', process.env.DATABASE_URL?.substring(0, 20) + '...')
+
+    console.log('Tentando buscar produtos...')
+    const products = await prisma.product.findMany()
+
+    console.log('Produtos encontrados:', products?.length || 0)
+    console.log('Produtos:', JSON.stringify(products, null, 2))
 
     return NextResponse.json({
       success: true,
-      data: {
-        items: products,
-        total: products.length,
-        page: 1,
-        limit: products.length,
-        totalPages: 1,
-        stats
-      }
+      data: products
     })
   } catch (error) {
-    console.error('Erro ao buscar produtos:', error)
-    return NextResponse.json({
-      success: false,
-      error: 'Erro interno do servidor'
-    }, { status: 500 })
+    console.error('=== ERRO na rota /api/products ===')
+    console.error('Tipo do erro:', typeof error)
+    console.error('Nome do erro:', error instanceof Error ? error.name : 'Desconhecido')
+    console.error('Mensagem:', error instanceof Error ? error.message : 'Erro desconhecido')
+    console.error('Stack completo:', error instanceof Error ? error.stack : 'N/A')
+    console.error('Erro completo:', error)
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Falha ao buscar produtos',
+        details: error instanceof Error ? error.message : 'Erro desconhecido'
+      },
+      { status: 500 }
+    )
   }
 }
 
 // POST /api/products - Criar novo produto
 export async function POST(request: NextRequest) {
   try {
+    console.log('=== Iniciando criação de produto ===')
     const body = await request.json()
     const { name, op, batch, quantity } = body
+
+    console.log('Dados recebidos:', { name, op, batch, quantity })
 
     // Validação básica
     if (!name || !op || !batch || !quantity) {
@@ -48,22 +60,33 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    const product = await ProductService.createProduct({
-      name,
-      op,
-      batch,
-      quantity
+    // Criar produto diretamente com Prisma
+    const product = await prisma.product.create({
+      data: {
+        name,
+        op,
+        batch,
+        quantity
+      }
     })
+
+    console.log('Produto criado:', product)
 
     return NextResponse.json({
       success: true,
       data: product
     }, { status: 201 })
   } catch (error) {
-    console.error('Erro ao criar produto:', error)
+    console.error('=== ERRO ao criar produto ===')
+    console.error('Tipo do erro:', typeof error)
+    console.error('Mensagem:', error instanceof Error ? error.message : 'Erro desconhecido')
+    console.error('Stack:', error instanceof Error ? error.stack : 'N/A')
+    console.error('Erro completo:', error)
+
     return NextResponse.json({
       success: false,
-      error: 'Erro interno do servidor'
+      error: 'Erro interno do servidor',
+      details: error instanceof Error ? error.message : 'Erro desconhecido'
     }, { status: 500 })
   }
 }

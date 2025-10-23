@@ -13,7 +13,7 @@ import {
   Workflow,
   TrendingUp
 } from 'lucide-react'
-import type { Product, ProductStage, ProductStatus } from '@/lib/types'
+import type { Product, ProductStage } from '@/lib/types'
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([])
@@ -34,18 +34,48 @@ export default function Home() {
         fetch('/api/stats')
       ])
 
+      // Verifique se as respostas estão OK antes de fazer parse
+      if (!productsResponse.ok) {
+        console.error('Erro na API de produtos:', productsResponse.status)
+        const text = await productsResponse.text()
+        console.error('Corpo da resposta:', text)
+        throw new Error(`API de produtos retornou ${productsResponse.status}`)
+      }
+
+      if (!statsResponse.ok) {
+        console.error('Erro na API de stats:', statsResponse.status)
+        const text = await statsResponse.text()
+        console.error('Corpo da resposta:', text)
+        throw new Error(`API de stats retornou ${statsResponse.status}`)
+      }
+
       const productsData = await productsResponse.json()
       const statsData = await statsResponse.json()
 
       if (productsData.success) {
-        setProducts(productsData.data.items)
+        setProducts(productsData.data.items || [])
       }
 
       if (statsData.success) {
-        setStats(statsData.data)
+        setStats(statsData.data || {
+          total: 0,
+          inProgress: 0,
+          paused: 0,
+          completed: 0,
+          blocked: 0
+        })
       }
     } catch (error) {
-      console.error('Erro ao carregar dados:', error)
+      console.error('Falha ao carregar dados:', error)
+      // Define estados padrão em caso de erro
+      setProducts([])
+      setStats({
+        total: 0,
+        inProgress: 0,
+        paused: 0,
+        completed: 0,
+        blocked: 0
+      })
     } finally {
       setIsLoading(false)
     }
